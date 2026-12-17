@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agencija za nekretnine</title>
+<meta name="claude:search" content="Baza podataka za agenciju za nekretnine: nekretnine, klijenti, agenti, razgledanja i ugovori na jednom mestu. Korisnik dodaje, menja, briše i pretražuje zapise, filtrira ponudu po tipu, gradu i ceni, vidi provizije agenata i izvozi tabele u CSV. Izgleda kao radni CRM sa tabovima, tabelama i pregledom ključnih brojeva na čeličnosivoj traci sa crvenim akcentom.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--panel:light-dark(#d5dbe0,#23292e);--ink:light-dark(#0d0f11,#eef1f3);--mute:light-dark(#4a535b,#9aa4ad);--line:light-dark(#c3cad0,#353c42);--soft:light-dark(#f1f3f5,#1d2125);--red:#e8251a;--redink:light-dark(#c41d13,#ff5a4f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,4.4vw,46px)}
+h2{font-size:clamp(22px,2.6vw,28px);margin-bottom:14px}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--panel);padding-bottom:0!important}
+header .top{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between}
+#st{color:var(--mute);font-size:14px}
+#st.err{color:var(--redink);font-weight:600}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:20px}
+nav a{flex:none;padding:12px 16px;color:var(--ink);text-decoration:none;font-weight:600;border-radius:8px 8px 0 0}
+nav a[aria-current]{background:var(--bg)}
+nav a:hover{text-decoration:underline}
+button,select,input,textarea{font:inherit;font-size:16px;color:var(--ink)}
+button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.dan{background:var(--red);color:#fff;border-color:var(--red)}
+button:disabled{opacity:.45;cursor:default}
+input,select,textarea{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:100%}
+textarea{min-height:90px;resize:vertical}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute);font-weight:500}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:16px}
+.tools label{flex:1 1 150px;max-width:220px}
+.tools .q{flex:2 1 220px;max-width:none}
+.tools .act{display:flex;gap:8px;margin-left:auto}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:14px;color:var(--mute);font-weight:600;padding:10px 12px;border-bottom:2px solid var(--ink);white-space:nowrap;cursor:pointer;user-select:none}
+th[aria-sort=ascending]::after{content:" ▲";font-size:11px}
+th[aria-sort=descending]::after{content:" ▼";font-size:11px}
+td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--soft)}
+td.t{font-weight:600}
+.b{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:600;border:1px solid var(--ink);white-space:nowrap}
+.b.on{background:var(--red);border-color:var(--red);color:#fff}
+.b.done{background:var(--ink);color:var(--bg)}
+.b.off{border-color:var(--line);color:var(--mute);text-decoration:line-through}
+.empty{padding:48px 16px;text-align:center;color:var(--mute);border:2px dashed var(--line);border-radius:12px}
+.empty strong{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
+.cnt{color:var(--mute);font-size:14px;margin-top:10px}
+.sample{color:var(--mute);font-size:13px;margin-top:4px}
+/* pregled */
+.dash{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:24px}
+.big{background:var(--ink);color:var(--bg);border-radius:14px;padding:28px;display:flex;flex-direction:column;justify-content:space-between;min-height:260px}
+.big .v{font:700 clamp(64px,10vw,120px)/1 "Inter Tight",sans-serif}
+.big .s{font-size:17px;opacity:.85}
+.big .v2{font:700 28px/1.1 "Inter Tight",sans-serif;color:#ff6a60}
+.strips{display:grid;gap:10px}
+.strip{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:16px 20px;background:var(--panel);border-radius:10px}
+.strip b{font:700 clamp(26px,3vw,36px)/1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:32px;margin-top:36px}
+.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;margin:8px 0;font-size:15px}
+.bar i{display:block;height:22px;background:var(--ink);border-radius:4px;min-width:2px}
+.bar i.r{background:var(--red)}
+.bar span:last-child{font-variant-numeric:tabular-nums;font-weight:600}
+.nx{list-style:none;padding:0;margin:0}
+.nx li{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.nx time{font-weight:600}
+.nx small{display:block;color:var(--mute);font-size:14px}
+/* dijalog */
+dialog{border:0;border-radius:14px;padding:0;width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgb(0 0 0/.5)}
+dialog form{display:flex;flex-direction:column;max-height:calc(100dvh - 24px)}
+.dh{padding:20px 24px 8px}
+.db{padding:8px 24px 16px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px}
+.db .w{grid-column:1/-1}
+.df{display:flex;flex-wrap:wrap;gap:8px;padding:14px 24px;border-top:1px solid var(--line);background:var(--soft)}
+.df .sp{flex:1}
+.note{grid-column:1/-1;background:var(--panel);border-radius:10px;padding:12px 16px;font-size:15px}
+.note ul{margin:6px 0 0;padding-left:18px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 18px;border-radius:10px;display:none;align-items:center;gap:14px;z-index:9;max-width:calc(100vw - 32px)}
+#toast.v{display:flex}
+#toast button{background:transparent;color:var(--bg);border-color:var(--bg)}
+[hidden]{display:none!important}
+@media(max-width:760px){.dash{grid-template-columns:minmax(0,1fr)}.tools .act{margin-left:0}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td.n{text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.stack tr{border-bottom:1px solid var(--line)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent.replace(/ [▲▼]$/,'')||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>
+// Lokalna baza za verziju van claude.ai: podaci se čuvaju u pregledaču (localStorage).
+// Prvi put se ubacuju izmišljeni primeri.
+(function () {
+  if (window.claude) return;
+  var KEY = 'agencija-nekretnine-v1';
+  var SEED = {
+    agenti: {
+      a1: { ime: 'Marija', prezime: 'Jovanović', telefon: '060 555 0101', email: 'marija@example.com', provizijaProcenat: 2.5, aktivan: 'aktivan' },
+      a2: { ime: 'Nikola', prezime: 'Petrović', telefon: '060 555 0102', email: 'nikola@example.com', provizijaProcenat: 2, aktivan: 'aktivan' },
+      a3: { ime: 'Jelena', prezime: 'Ilić', telefon: '060 555 0103', email: 'jelena@example.com', provizijaProcenat: 3, aktivan: 'aktivan' },
+      a4: { ime: 'Stefan', prezime: 'Marković', telefon: '060 555 0104', email: 'stefan@example.com', provizijaProcenat: 2, aktivan: 'aktivan' }
+    },
+    klijenti: {
+      k01: { ime: 'Ana', prezime: 'Stojanović', uloga: 'kupac', telefon: '064 555 2001', email: 'ana.s@example.com', budzetMin: 100000, budzetMax: 160000, zeljeniTip: 'stan', zeljeniGrad: 'Beograd', napomena: 'Želi terasu, do 3. sprata.' },
+      k02: { ime: 'Milan', prezime: 'Đorđević', uloga: 'prodavac', telefon: '064 555 2002', email: 'milan.dj@example.com', napomena: 'Prodaje stan na Vračaru.' },
+      k03: { ime: 'Ivana', prezime: 'Nikolić', uloga: 'zakupac', telefon: '064 555 2003', email: 'ivana.n@example.com', budzetMin: 400, budzetMax: 700, zeljeniTip: 'stan', zeljeniGrad: 'Novi Sad', napomena: 'Useljenje od februara.' },
+      k04: { ime: 'Dragan', prezime: 'Pavlović', uloga: 'zakupodavac', telefon: '064 555 2004', email: 'dragan.p@example.com', napomena: 'Izdaje dva stana u Novom Sadu.' },
+      k05: { ime: 'Tamara', prezime: 'Lazić', uloga: 'kupac', telefon: '064 555 2005', email: 'tamara.l@example.com', budzetMin: 150000, budzetMax: 260000, zeljeniTip: 'kuća', zeljeniGrad: 'Beograd', napomena: 'Porodica sa dvoje dece, treba dvorište.' },
+      k06: { ime: 'Vladimir', prezime: 'Kostić', uloga: 'prodavac', telefon: '064 555 2006', email: 'vladimir.k@example.com', napomena: 'Kuća na Voždovcu i plac u Surčinu.' },
+      k07: { ime: 'Jovana', prezime: 'Simić', uloga: 'kupac', telefon: '064 555 2007', email: 'jovana.s@example.com', budzetMin: 60000, budzetMax: 95000, zeljeniTip: 'stan', zeljeniGrad: 'Niš', napomena: 'Kupuje sa kreditom.' },
+      k08: { ime: 'Marko', prezime: 'Todorović', uloga: 'zakupac', telefon: '064 555 2008', email: 'marko.t@example.com', budzetMin: 800, budzetMax: 1500, zeljeniTip: 'poslovni prostor', zeljeniGrad: 'Beograd', napomena: 'Kancelarija za 8 ljudi.' },
+      k09: { ime: 'Snežana', prezime: 'Ristić', uloga: 'prodavac', telefon: '064 555 2009', email: 'snezana.r@example.com', napomena: 'Stanovi u Nišu i Kragujevcu.' },
+      k10: { ime: 'Bojan', prezime: 'Milošević', uloga: 'kupac', telefon: '064 555 2010', email: 'bojan.m@example.com', budzetMin: 180000, budzetMax: 300000, zeljeniTip: 'stan', zeljeniGrad: 'Beograd', napomena: 'Samo novogradnja.' },
+      k11: { ime: 'Katarina', prezime: 'Popović', uloga: 'zakupac', telefon: '064 555 2011', email: 'katarina.p@example.com', budzetMin: 300, budzetMax: 500, zeljeniTip: 'stan', zeljeniGrad: 'Niš', napomena: 'Studentkinja, kraći ugovor.' },
+      k12: { ime: 'Dejan', prezime: 'Živković', uloga: 'zakupodavac', telefon: '064 555 2012', email: 'dejan.z@example.com', napomena: 'Poslovni prostor u Novom Beogradu.' },
+      k13: { ime: 'Milica', prezime: 'Stanković', uloga: 'kupac', telefon: '064 555 2013', email: 'milica.s@example.com', budzetMin: 30000, budzetMax: 70000, zeljeniTip: 'plac', napomena: 'Plac za vikendicu.' },
+      k14: { ime: 'Aleksandar', prezime: 'Mitić', uloga: 'prodavac', telefon: '064 555 2014', email: 'aleksandar.m@example.com', napomena: 'Stan i kuća u Novom Sadu.' },
+      k15: { ime: 'Nevena', prezime: 'Vasić', uloga: 'kupac', telefon: '064 555 2015', email: 'nevena.v@example.com', budzetMin: 90000, budzetMax: 140000, zeljeniTip: 'stan', zeljeniGrad: 'Novi Sad', napomena: 'Blizu centra.' }
+    },
+    nekretnine: {
+      n01: { naslov: 'Trosoban stan sa terasom, Vračar', tip: 'stan', transakcija: 'prodaja', status: 'aktivna', grad: 'Beograd', opstina: 'Vračar', adresa: 'Njegoševa 41', cena: 148000, kvadratura: 64, sobe: 3, sprat: '2/5', vlasnikId: 'k02', agentId: 'a1', datumUnosa: '2026-11-03', opis: 'Renoviran 2023, terasa 6 m², lift, podrumska ostava.' },
+      n02: { naslov: 'Dvoiposoban stan, Novi Beograd blok 45', tip: 'stan', transakcija: 'prodaja', status: 'aktivna', grad: 'Beograd', opstina: 'Novi Beograd', adresa: 'Jurija Gagarina 112', cena: 132000, kvadratura: 58, sobe: 2.5, sprat: '3/8', vlasnikId: 'k02', agentId: 'a2', datumUnosa: '2026-10-20', opis: 'Pogled na Savu, blizu škole i tržnog centra.' },
+      n03: { naslov: 'Porodična kuća sa dvorištem, Voždovac', tip: 'kuća', transakcija: 'prodaja', status: 'prodata', grad: 'Beograd', opstina: 'Voždovac', adresa: 'Kumodraška 220', cena: 245000, kvadratura: 160, sobe: 5, sprat: 'P+1', vlasnikId: 'k06', agentId: 'a3', datumUnosa: '2026-08-11', opis: 'Plac 5 ari, garaža, etažno grejanje.' },
+      n04: { naslov: 'Građevinski plac, Surčin', tip: 'plac', transakcija: 'prodaja', status: 'aktivna', grad: 'Beograd', opstina: 'Surčin', adresa: 'Ulica 7. jula bb', cena: 58000, kvadratura: 600, vlasnikId: 'k06', agentId: 'a3', datumUnosa: '2026-09-15', opis: 'Struja i voda na placu, ravan teren.' },
+      n05: { naslov: 'Jednosoban stan, Liman 3', tip: 'stan', transakcija: 'izdavanje', status: 'aktivna', grad: 'Novi Sad', opstina: 'Liman', adresa: 'Narodnog fronta 23', cena: 520, kvadratura: 38, sobe: 1, sprat: '4/6', vlasnikId: 'k04', agentId: 'a4', datumUnosa: '2026-11-28', opis: 'Namešten, klima, blizu keja.' },
+      n06: { naslov: 'Dvosoban stan, centar Novog Sada', tip: 'stan', transakcija: 'izdavanje', status: 'rezervisana', grad: 'Novi Sad', opstina: 'Stari grad', adresa: 'Zmaj Jovina 8', cena: 680, kvadratura: 52, sobe: 2, sprat: '2/3', vlasnikId: 'k04', agentId: 'a4', datumUnosa: '2026-11-10', opis: 'Stara zgrada, visoki plafoni, pešačka zona.' },
+      n07: { naslov: 'Kancelarijski prostor, Novi Beograd', tip: 'poslovni prostor', transakcija: 'izdavanje', status: 'izdata', grad: 'Beograd', opstina: 'Novi Beograd', adresa: 'Bulevar Mihajla Pupina 165', cena: 1350, kvadratura: 110, sobe: 4, sprat: '6/10', vlasnikId: 'k12', agentId: 'a2', datumUnosa: '2026-09-02', opis: 'Open space i dve sale, dva parking mesta.' },
+      n08: { naslov: 'Lokal na uglu, Zvezdara', tip: 'poslovni prostor', transakcija: 'izdavanje', status: 'aktivna', grad: 'Beograd', opstina: 'Zvezdara', adresa: 'Bulevar kralja Aleksandra 301', cena: 950, kvadratura: 72, sobe: 2, sprat: 'P', vlasnikId: 'k12', agentId: 'a2', datumUnosa: '2026-12-01', opis: 'Izlog na dve strane, toalet i magacin.' },
+      n09: { naslov: 'Dvosoban stan, Medijana', tip: 'stan', transakcija: 'prodaja', status: 'aktivna', grad: 'Niš', opstina: 'Medijana', adresa: 'Obrenovićeva 30', cena: 82000, kvadratura: 55, sobe: 2, sprat: '3/4', vlasnikId: 'k09', agentId: 'a1', datumUnosa: '2026-10-05', opis: 'Centar grada, CG, uknjižen.' },
+      n10: { naslov: 'Garsonjera kod Elektronskog fakulteta', tip: 'stan', transakcija: 'izdavanje', status: 'aktivna', grad: 'Niš', opstina: 'Crveni krst', adresa: 'Aleksandra Medvedeva 4', cena: 320, kvadratura: 27, sobe: 0.5, sprat: '1/4', vlasnikId: 'k09', agentId: 'a1', datumUnosa: '2026-11-19', opis: 'Namešten, internet uključen u cenu.' },
+      n11: { naslov: 'Četvorosoban stan, novogradnja Dorćol', tip: 'stan', transakcija: 'prodaja', status: 'aktivna', grad: 'Beograd', opstina: 'Stari grad', adresa: 'Dunavska 17', cena: 289000, kvadratura: 96, sobe: 4, sprat: '5/7', vlasnikId: 'k02', agentId: 'a3', datumUnosa: '2026-12-05', opis: 'Useljiv 2027, garažno mesto u ceni.' },
+      n12: { naslov: 'Kuća sa baštom, Sremska Kamenica', tip: 'kuća', transakcija: 'prodaja', status: 'aktivna', grad: 'Novi Sad', opstina: 'Petrovaradin', adresa: 'Čardak 14', cena: 198000, kvadratura: 140, sobe: 4, sprat: 'P+Pk', vlasnikId: 'k14', agentId: 'a4', datumUnosa: '2026-10-28', opis: 'Pogled na Dunav, plac 7 ari.' },
+      n13: { naslov: 'Dvosoban stan, Grbavica', tip: 'stan', transakcija: 'prodaja', status: 'rezervisana', grad: 'Novi Sad', opstina: 'Grbavica', adresa: 'Bulevar oslobođenja 88', cena: 118000, kvadratura: 49, sobe: 2, sprat: '7/9', vlasnikId: 'k14', agentId: 'a4', datumUnosa: '2026-11-06', opis: 'Novija gradnja, lift, garaža.' },
+      n14: { naslov: 'Trosoban stan, Kragujevac centar', tip: 'stan', transakcija: 'prodaja', status: 'aktivna', grad: 'Kragujevac', opstina: 'Stari grad', adresa: 'Kralja Petra I 12', cena: 76000, kvadratura: 68, sobe: 3, sprat: '2/4', vlasnikId: 'k09', agentId: 'a1', datumUnosa: '2026-09-24', opis: 'Potrebno renoviranje kupatila.' },
+      n15: { naslov: 'Vikend plac, Fruška gora', tip: 'plac', transakcija: 'prodaja', status: 'aktivna', grad: 'Irig', opstina: 'Irig', adresa: 'Vrdnik, potez Lipa', cena: 34000, kvadratura: 1200, vlasnikId: 'k14', agentId: 'a4', datumUnosa: '2026-08-30', opis: 'Voćnjak, prilaz asfaltom.' },
+      n16: { naslov: 'Trosoban stan, Zemun Gornji grad', tip: 'stan', transakcija: 'izdavanje', status: 'aktivna', grad: 'Beograd', opstina: 'Zemun', adresa: 'Gajeva 9', cena: 900, kvadratura: 75, sobe: 3, sprat: '1/3', vlasnikId: 'k06', agentId: 'a2', datumUnosa: '2026-12-09', opis: 'Kućni ljubimci dozvoljeni.' },
+      n17: { naslov: 'Dvosoban stan, Banovo brdo', tip: 'stan', transakcija: 'prodaja', status: 'prodata', grad: 'Beograd', opstina: 'Čukarica', adresa: 'Požeška 77', cena: 121000, kvadratura: 51, sobe: 2, sprat: '4/5', vlasnikId: 'k02', agentId: 'a1', datumUnosa: '2026-07-14', opis: 'Južna orijentacija, blizu Košutnjaka.' },
+      n18: { naslov: 'Kuća, Niška Banja', tip: 'kuća', transakcija: 'prodaja', status: 'aktivna', grad: 'Niš', opstina: 'Niška Banja', adresa: 'Sinđelićeva 5', cena: 112000, kvadratura: 130, sobe: 4, sprat: 'P+1', vlasnikId: 'k09', agentId: 'a3', datumUnosa: '2026-11-14', opis: 'Dva odvojena stana u kući.' },
+      n19: { naslov: 'Jednoiposoban stan, Detelinara', tip: 'stan', transakcija: 'izdavanje', status: 'izdata', grad: 'Novi Sad', opstina: 'Detelinara', adresa: 'Rumenačka 54', cena: 450, kvadratura: 42, sobe: 1.5, sprat: '3/5', vlasnikId: 'k04', agentId: 'a4', datumUnosa: '2026-09-08', opis: 'Polunamešten, parking ispred zgrade.' },
+      n20: { naslov: 'Penthaus sa terasom, Senjak', tip: 'stan', transakcija: 'prodaja', status: 'aktivna', grad: 'Beograd', opstina: 'Savski venac', adresa: 'Teodora Drajzera 22', cena: 520000, kvadratura: 145, sobe: 4.5, sprat: '6/6', vlasnikId: 'k06', agentId: 'a3', datumUnosa: '2026-12-12', opis: 'Terasa 60 m², dva garažna mesta.' }
+    },
+    razgledanja: {
+      r01: { datumVreme: '2026-12-15T17:00', status: 'obavljeno', nekretninaId: 'n01', klijentId: 'k01', agentId: 'a1', utisak: 'Dopao joj se raspored, razmišlja do ponedeljka.' },
+      r02: { datumVreme: '2026-12-16T12:00', status: 'obavljeno', nekretninaId: 'n11', klijentId: 'k10', agentId: 'a3', utisak: 'Zainteresovan, traži popust 5%.' },
+      r03: { datumVreme: '2026-12-18T11:00', status: 'zakazano', nekretninaId: 'n20', klijentId: 'k10', agentId: 'a3' },
+      r04: { datumVreme: '2026-12-19T10:30', status: 'zakazano', nekretninaId: 'n09', klijentId: 'k07', agentId: 'a1' },
+      r05: { datumVreme: '2026-12-19T13:00', status: 'zakazano', nekretninaId: 'n05', klijentId: 'k03', agentId: 'a4' },
+      r06: { datumVreme: '2026-12-22T09:00', status: 'zakazano', nekretninaId: 'n08', klijentId: 'k08', agentId: 'a2' },
+      r07: { datumVreme: '2026-12-23T15:00', status: 'zakazano', nekretninaId: 'n12', klijentId: 'k05', agentId: 'a4' },
+      r08: { datumVreme: '2026-12-12T18:00', status: 'otkazano', nekretninaId: 'n02', klijentId: 'k01', agentId: 'a2', utisak: 'Klijentkinja otkazala zbog posla.' },
+      r09: { datumVreme: '2026-12-10T11:00', status: 'obavljeno', nekretninaId: 'n04', klijentId: 'k13', agentId: 'a3', utisak: 'Plac je prevelik za njene potrebe.' },
+      r10: { datumVreme: '2027-01-08T12:00', status: 'zakazano', nekretninaId: 'n15', klijentId: 'k13', agentId: 'a4' }
+    },
+    ugovori: {
+      u01: { datum: '2026-11-20', tip: 'kupoprodaja', status: 'realizovan', nekretninaId: 'n03', kupacId: 'k05', prodavacId: 'k06', agentId: 'a3', iznos: 240000, provizija: 7200 },
+      u02: { datum: '2026-10-02', tip: 'kupoprodaja', status: 'realizovan', nekretninaId: 'n17', kupacId: 'k10', prodavacId: 'k02', agentId: 'a1', iznos: 118000, provizija: 2950 },
+      u03: { datum: '2026-09-25', tip: 'zakup', status: 'realizovan', nekretninaId: 'n07', kupacId: 'k08', prodavacId: 'k12', agentId: 'a2', iznos: 1350, provizija: 1350 },
+      u04: { datum: '2026-10-15', tip: 'zakup', status: 'realizovan', nekretninaId: 'n19', kupacId: 'k11', prodavacId: 'k04', agentId: 'a4', iznos: 450, provizija: 450 },
+      u05: { datum: '2026-12-10', tip: 'kupoprodaja', status: 'potpisan', nekretninaId: 'n13', kupacId: 'k15', prodavacId: 'k14', agentId: 'a4', iznos: 116000, provizija: 2320 },
+      u06: { datum: '2026-12-18', tip: 'zakup', status: 'u pripremi', nekretninaId: 'n06', kupacId: 'k03', prodavacId: 'k04', agentId: 'a4', iznos: 680, provizija: 680 }
+    }
+  };
+
+  var mem;
+  try { mem = JSON.parse(localStorage.getItem(KEY)); } catch (e) { mem = null; }
+  if (!mem) mem = JSON.parse(JSON.stringify(SEED));
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} }
+  save();
+
+  var listeners = {};
+  function fire(c) {
+    var docs = Object.keys(mem[c] || {}).map(function (id) {
+      var d = mem[c][id];
+      return { id: id, exists: true, data: function () { return d; }, metadata: { fromCache: false, hasPendingWrites: false } };
+    });
+    (listeners[c] || []).forEach(function (f) { f({ docs: docs, size: docs.length, empty: !docs.length, metadata: { fromCache: false, hasPendingWrites: false } }); });
+  }
+  var seq = 0;
+  function newId() { return 'x' + Date.now().toString(36) + (seq++).toString(36); }
+  function collection(c) {
+    mem[c] = mem[c] || {};
+    return {
+      onSnapshot: function (cb) {
+        (listeners[c] = listeners[c] || []).push(cb);
+        setTimeout(function () { fire(c); }, 0);
+        return function () { listeners[c] = listeners[c].filter(function (f) { return f !== cb; }); };
+      },
+      doc: function (id) {
+        id = id || newId();
+        return {
+          id: id,
+          set: function (d) { mem[c][id] = JSON.parse(JSON.stringify(d)); save(); fire(c); return Promise.resolve(); },
+          update: function (d) { Object.assign(mem[c][id] || (mem[c][id] = {}), d); save(); fire(c); return Promise.resolve(); },
+          delete: function () { delete mem[c][id]; save(); fire(c); return Promise.resolve(); }
+        };
+      }
+    };
+  }
+  var db = { collection: collection };
+  var downloads = {
+    save: function (o) {
+      var url = URL.createObjectURL(o.data instanceof Blob ? o.data : new Blob([o.data]));
+      var a = document.createElement('a'); a.href = url; a.download = o.filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      return Promise.resolve();
+    }
+  };
+  window.agencijaReset = function () { localStorage.removeItem(KEY); location.reload(); };
+  window.claude = { use: function (n) { return Promise.resolve(n === 'db' ? db : n === 'downloads' ? downloads : null); } };
+})();
+</script>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <div class="top">
+   <h1>Agencija za nekretnine</h1>
+   <span id="st" role="status">Učitavam bazu…</span>
+  </div>
+  <nav id="nav" aria-label="Delovi baze">
+   <a href="#pregled">Pregled</a>
+   <a href="#nekretnine">Nekretnine</a>
+   <a href="#klijenti">Klijenti</a>
+   <a href="#agenti">Agenti</a>
+   <a href="#razgledanja">Razgledanja</a>
+   <a href="#ugovori">Ugovori</a>
+  </nav>
+ </div>
+</header>
+
+<main class="band">
+ <div class="wrap">
+  <section id="v-pregled">
+   <div class="dash">
+    <div class="big">
+     <div><div class="v" id="k-akt">–</div><div class="s">aktivnih nekretnina u ponudi</div></div>
+     <div><div class="v2" id="k-vr">–</div><div class="s">ukupna tražena cena ponude za prodaju</div></div>
+    </div>
+    <div class="strips">
+     <div class="strip"><span>Klijenti u bazi</span><b id="k-kl">–</b></div>
+     <div class="strip"><span>Razgledanja ove nedelje</span><b id="k-rz">–</b></div>
+     <div class="strip"><span>Ugovori u pripremi</span><b id="k-up">–</b></div>
+     <div class="strip"><span>Provizija ove godine</span><b id="k-pr">–</b></div>
+    </div>
+   </div>
+   <div class="cols">
+    <div><h2>Provizija po agentu</h2><div id="g-ag"></div></div>
+    <div><h2>Nekretnine po statusu</h2><div id="g-st"></div></div>
+    <div><h2>Sledeća razgledanja</h2><ul class="nx" id="g-nx"></ul></div>
+   </div>
+  </section>
+  <section id="v-tab" hidden>
+   <div class="tools" id="tools"></div>
+   <div class="scroll"><table class="stack" id="tbl"><thead></thead><tbody></tbody></table></div>
+   <div id="emp"></div>
+   <div class="cnt" id="cnt"></div>
+  </section>
+  <p class="sample" id="smp" hidden>Primeri podataka su izmišljeni. Obriši ih ili izmeni kad uneseš prave zapise.</p>
+  <p class="sample"><button type="button" id="brst">Vrati primere</button> Briše tvoje izmene u ovom pregledaču.</p>
+ </div>
+</main>
+
+<dialog id="dlg">
+ <form id="frm" method="dialog" novalidate>
+  <div class="dh"><h2 id="dt">Zapis</h2></div>
+  <div class="db" id="dbx"></div>
+  <div class="df">
+   <button type="button" class="dan" id="bdel" hidden>Obriši</button>
+   <span class="sp"></span>
+   <button type="button" id="bx">Otkaži</button>
+   <button type="submit" class="pri" id="bsv">Sačuvaj</button>
+  </div>
+ </form>
+</dialog>
+<div id="toast" role="status"><span id="tm"></span><button type="button" id="tu">Poništi</button></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const nowDT=()=>{const d=new Date();return today()+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
+const eurF=new Intl.NumberFormat('sr-Latn-RS',{style:'currency',currency:'EUR',maximumFractionDigits:0});
+const numF=new Intl.NumberFormat('sr-Latn-RS',{maximumFractionDigits:1});
+const eur=v=>v==null||v===''?'':eurF.format(v);
+const num=v=>v==null||v===''?'':numF.format(v);
+const dfmt=s=>{if(!s)return'';const[d,t]=String(s).split('T');const[y,m,dd]=d.split('-');return dd+'.'+m+'.'+y+'.'+(t?' '+t:'')};
+
+/* ---- šema ---- */
+const STAT={aktivna:'on',rezervisana:'',prodata:'done',izdata:'done',zakazano:'on',obavljeno:'done',otkazano:'off','u pripremi':'on',potpisan:'',realizovan:'done'};
+const badge=v=>v?`<span class="b ${STAT[v]??''}">${esc(v)}</span>`:'';
+const D={nekretnine:[],klijenti:[],agenti:[],razgledanja:[],ugovori:[]};
+const byId=(c,id)=>D[c].find(r=>r.id===id);
+const nm=(c,id)=>{const r=id&&byId(c,id);if(!r)return'';return c==='nekretnine'?(r.naslov||''):[r.ime,r.prezime].filter(Boolean).join(' ')};
+const agentPct=id=>Number(byId('agenti',id)?.provizijaProcenat)||0;
+const calcProv=u=>{const i=Number(u.iznos)||0;return u.tip==='zakup'?i:Math.round(i*agentPct(u.agentId))/100};
+const earned=aid=>D.ugovori.filter(u=>u.agentId===aid&&(u.status==='potpisan'||u.status==='realizovan')).reduce((s,u)=>s+(Number(u.provizija)||0),0);
+const matches=k=>{const tr=k.uloga==='kupac'?'prodaja':k.uloga==='zakupac'?'izdavanje':null;if(!tr)return null;
+ return D.nekretnine.filter(n=>n.status==='aktivna'&&n.transakcija===tr&&(!k.zeljeniTip||n.tip===k.zeljeniTip)&&(!k.zeljeniGrad||(n.grad||'').toLowerCase()===k.zeljeniGrad.toLowerCase())&&(k.budzetMin==null||k.budzetMin===''||n.cena>=k.budzetMin)&&(k.budzetMax==null||k.budzetMax===''||n.cena<=k.budzetMax))};
+
+const T={
+ nekretnine:{one:'nekretninu',title:r=>r.naslov,
+  f:[{k:'naslov',l:'Naslov',w:1,req:1},{k:'tip',l:'Tip',t:'sel',o:['stan','kuća','plac','poslovni prostor']},{k:'transakcija',l:'Transakcija',t:'sel',o:['prodaja','izdavanje']},{k:'status',l:'Status',t:'sel',o:['aktivna','rezervisana','prodata','izdata']},
+   {k:'grad',l:'Grad'},{k:'opstina',l:'Opština'},{k:'adresa',l:'Adresa'},{k:'cena',l:'Cena (EUR, mesečno za izdavanje)',t:'num'},{k:'kvadratura',l:'Kvadratura (m²)',t:'num'},{k:'sobe',l:'Broj soba',t:'num',step:.5},{k:'sprat',l:'Sprat'},
+   {k:'vlasnikId',l:'Vlasnik',t:'ref',r:'klijenti'},{k:'agentId',l:'Agent',t:'ref',r:'agenti'},{k:'datumUnosa',l:'Datum unosa',t:'date'},{k:'opis',l:'Opis',t:'area'}],
+  c:[{l:'Naslov',v:r=>r.naslov,cl:'t'},{l:'Tip',v:r=>r.tip},{l:'Transakcija',v:r=>r.transakcija},{l:'Lokacija',v:r=>[r.grad,r.opstina].filter(Boolean).join(', ')},
+   {l:'Cena',v:r=>r.cena,f:eur,n:1},{l:'m²',v:r=>r.kvadratura,f:num,n:1},{l:'€/m²',v:r=>r.transakcija==='prodaja'&&r.cena&&r.kvadratura?Math.round(r.cena/r.kvadratura):null,f:num,n:1},{l:'Sobe',v:r=>r.sobe,f:num,n:1},
+   {l:'Status',v:r=>r.status,h:badge},{l:'Agent',v:r=>nm('agenti',r.agentId)}],
+  flt:[{k:'tip',l:'Tip',t:'sel'},{k:'transakcija',l:'Transakcija',t:'sel'},{k:'grad',l:'Grad',t:'sel'},{k:'status',l:'Status',t:'sel'},{k:'cena',l:'Cena od',t:'min'},{k:'cena',l:'Cena do',t:'max'}]},
+ klijenti:{one:'klijenta',title:r=>nm('klijenti',r.id)||[r.ime,r.prezime].join(' '),
+  f:[{k:'ime',l:'Ime',req:1},{k:'prezime',l:'Prezime'},{k:'uloga',l:'Uloga',t:'sel',o:['kupac','prodavac','zakupac','zakupodavac']},{k:'telefon',l:'Telefon'},{k:'email',l:'Email'},
+   {k:'budzetMin',l:'Budžet od (EUR)',t:'num'},{k:'budzetMax',l:'Budžet do (EUR)',t:'num'},{k:'zeljeniTip',l:'Traži tip',t:'sel',o:['','stan','kuća','plac','poslovni prostor']},{k:'zeljeniGrad',l:'Traži grad'},{k:'napomena',l:'Napomena',t:'area'}],
+  c:[{l:'Ime i prezime',v:r=>[r.ime,r.prezime].filter(Boolean).join(' '),cl:'t'},{l:'Uloga',v:r=>r.uloga},{l:'Telefon',v:r=>r.telefon},{l:'Email',v:r=>r.email},
+   {l:'Budžet',v:r=>r.budzetMax??r.budzetMin,f:(v,r)=>r.budzetMin||r.budzetMax?[eur(r.budzetMin),eur(r.budzetMax)].filter(Boolean).join(' – '):'',n:1},{l:'Traži',v:r=>[r.zeljeniTip,r.zeljeniGrad].filter(Boolean).join(', ')},
+   {l:'Odgovara',v:r=>matches(r)?.length??null,f:v=>v==null?'':v+' nekr.',n:1}],
+  flt:[{k:'uloga',l:'Uloga',t:'sel'}]},
+ agenti:{one:'agenta',title:r=>[r.ime,r.prezime].join(' '),
+  f:[{k:'ime',l:'Ime',req:1},{k:'prezime',l:'Prezime'},{k:'telefon',l:'Telefon'},{k:'email',l:'Email'},{k:'provizijaProcenat',l:'Provizija za prodaju (%)',t:'num',step:.1},{k:'aktivan',l:'Status',t:'sel',o:['aktivan','neaktivan']}],
+  c:[{l:'Ime i prezime',v:r=>[r.ime,r.prezime].filter(Boolean).join(' '),cl:'t'},{l:'Telefon',v:r=>r.telefon},{l:'Email',v:r=>r.email},{l:'Provizija',v:r=>r.provizijaProcenat,f:v=>v==null?'':num(v)+' %',n:1},
+   {l:'Aktivne nekr.',v:r=>D.nekretnine.filter(n=>n.agentId===r.id&&n.status==='aktivna').length,n:1},{l:'Ugovori',v:r=>D.ugovori.filter(u=>u.agentId===r.id).length,n:1},{l:'Zarađeno',v:r=>earned(r.id),f:eur,n:1},{l:'Status',v:r=>r.aktivan}],
+  flt:[]},
+ razgledanja:{one:'razgledanje',title:r=>nm('nekretnine',r.nekretninaId)||'Razgledanje',sort:{i:0,d:-1},
+  f:[{k:'datumVreme',l:'Datum i vreme',t:'dt',req:1},{k:'status',l:'Status',t:'sel',o:['zakazano','obavljeno','otkazano']},{k:'nekretninaId',l:'Nekretnina',t:'ref',r:'nekretnine',w:1},{k:'klijentId',l:'Klijent',t:'ref',r:'klijenti'},{k:'agentId',l:'Agent',t:'ref',r:'agenti'},{k:'utisak',l:'Utisak klijenta',t:'area'}],
+  c:[{l:'Datum i vreme',v:r=>r.datumVreme,f:dfmt,cl:'t'},{l:'Nekretnina',v:r=>nm('nekretnine',r.nekretninaId)},{l:'Klijent',v:r=>nm('klijenti',r.klijentId)},{l:'Agent',v:r=>nm('agenti',r.agentId)},{l:'Status',v:r=>r.status,h:badge},{l:'Utisak',v:r=>r.utisak}],
+  flt:[{k:'status',l:'Status',t:'sel'}]},
+ ugovori:{one:'ugovor',title:r=>nm('nekretnine',r.nekretninaId)||'Ugovor',sort:{i:0,d:-1},
+  f:[{k:'datum',l:'Datum',t:'date',req:1},{k:'tip',l:'Tip ugovora',t:'sel',o:['kupoprodaja','zakup']},{k:'status',l:'Status',t:'sel',o:['u pripremi','potpisan','realizovan']},{k:'nekretninaId',l:'Nekretnina',t:'ref',r:'nekretnine',w:1},
+   {k:'kupacId',l:'Kupac / zakupac',t:'ref',r:'klijenti'},{k:'prodavacId',l:'Prodavac / zakupodavac',t:'ref',r:'klijenti'},{k:'agentId',l:'Agent',t:'ref',r:'agenti'},{k:'iznos',l:'Iznos (EUR, mesečno za zakup)',t:'num'}],
+  c:[{l:'Datum',v:r=>r.datum,f:dfmt,cl:'t'},{l:'Nekretnina',v:r=>nm('nekretnine',r.nekretninaId)},{l:'Tip',v:r=>r.tip},{l:'Kupac / zakupac',v:r=>nm('klijenti',r.kupacId)},{l:'Prodavac',v:r=>nm('klijenti',r.prodavacId)},{l:'Agent',v:r=>nm('agenti',r.agentId)},
+   {l:'Iznos',v:r=>r.iznos,f:eur,n:1},{l:'Provizija',v:r=>r.provizija,f:eur,n:1},{l:'Status',v:r=>r.status,h:badge}],
+  flt:[{k:'tip',l:'Tip',t:'sel'},{k:'status',l:'Status',t:'sel'}]}
+};
+const COLS=Object.keys(D);
+
+/* ---- stanje ---- */
+let db=null,dl=null,view='pregled',ro=false;
+const S={q:{},fv:{},sort:{}};
+COLS.forEach(c=>{S.q[c]='';S.fv[c]={};S.sort[c]=T[c].sort?{...T[c].sort}:{i:0,d:1}});
+let dlg=null; // {c,id,vals}
+const loaded=new Set();
+
+/* ---- tabela ---- */
+function cellText(col,r){const v=col.v(r);return col.f?col.f(v,r):(v??'')}
+function rowsOf(c){
+ const t=T[c],q=S.q[c].trim().toLowerCase(),fv=S.fv[c];
+ let rs=D[c].filter(r=>{
+  for(const [i,fl] of t.flt.entries()){const v=fv[i];if(v==null||v==='')continue;
+   if(fl.t==='sel'&&String(r[fl.k]??'')!==v)return false;
+   if(fl.t==='min'&&!(Number(r[fl.k])>=Number(v)))return false;
+   if(fl.t==='max'&&!(Number(r[fl.k])<=Number(v)))return false}
+  if(q&&!t.c.map(col=>String(cellText(col,r))).join(' ').toLowerCase().includes(q))return false;
+  return true});
+ const s=S.sort[c],col=t.c[s.i];
+ rs.sort((a,b)=>{const x=col.v(a),y=col.v(b);
+  if(x==null||x==='')return 1;if(y==null||y==='')return -1;
+  return (typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y),'sr',{numeric:true}))*s.d});
+ return rs}
+function drawTools(c){
+ const t=T[c],fv=S.fv[c];
+ $('tools').innerHTML=`<label class="q">Pretraga<input id="fq" type="search" placeholder="Ime, adresa, telefon…" value="${esc(S.q[c])}"></label>`+
+  t.flt.map((fl,i)=>{const id='f'+i;
+   if(fl.t==='sel'){const ops=[...new Set(D[c].map(r=>r[fl.k]).filter(v=>v!=null&&v!==''))].sort((a,b)=>String(a).localeCompare(String(b),'sr'));
+    return `<label>${esc(fl.l)}<select id="${id}" data-i="${i}"><option value="">Svi</option>${ops.map(o=>`<option${String(o)===fv[i]?' selected':''}>${esc(o)}</option>`).join('')}</select></label>`}
+   return `<label>${esc(fl.l)}<input id="${id}" data-i="${i}" type="number" inputmode="numeric" min="0" step="1000" value="${esc(fv[i]??'')}"></label>`}).join('')+
+  `<div class="act"><button type="button" id="bcsv"${dl?'':' hidden'}>Izvezi CSV</button><button type="button" class="pri" id="badd"${db&&!ro?'':' disabled'}>Dodaj ${esc(t.one)}</button></div>`;
+ $('fq').oninput=e=>{S.q[c]=e.target.value;drawRows(c)};
+ $('tools').querySelectorAll('[data-i]').forEach(el=>el[el.tagName==='SELECT'?'onchange':'oninput']=e=>{S.fv[c][e.target.dataset.i]=e.target.value;drawRows(c)});
+ $('badd').onclick=()=>openDlg(c,null);
+ $('bcsv').onclick=()=>csv(c);
+}
+function drawHead(c){
+ const t=T[c],s=S.sort[c];
+ $('tbl').tHead.innerHTML='<tr>'+t.c.map((col,i)=>`<th data-i="${i}" class="${col.n?'n':''}"${i===s.i?` aria-sort="${s.d>0?'ascending':'descending'}"`:''} tabindex="0">${esc(col.l)}</th>`).join('')+'</tr>';
+ $('tbl').tHead.querySelectorAll('th').forEach(th=>{const go=()=>{const i=+th.dataset.i;S.sort[c]=s.i===i?{i,d:-s.d}:{i,d:1};drawHead(c);drawRows(c)};th.onclick=go;th.onkeydown=e=>{if(e.key==='Enter')go()}});
+}
+function drawRows(c){
+ const t=T[c],rs=rowsOf(c);
+ $('tbl').tBodies[0].innerHTML=rs.map(r=>`<tr tabindex="0" data-id="${esc(r.id)}">`+t.c.map(col=>{const v=col.v(r);const txt=col.h?col.h(v,r):esc(col.f?col.f(v,r):(v??''));return `<td class="${col.n?'n ':''}${col.cl||''}">${txt}</td>`}).join('')+'</tr>').join('');
+ const none=!D[c].length;
+ $('tbl').hidden=none;
+ $('emp').innerHTML=none?(loaded.has(c)?`<div class="empty"><strong>Još nema zapisa</strong>Klikni „Dodaj ${esc(t.one)}“ da uneseš prvi.</div>`:`<div class="empty"><strong>Učitavam…</strong></div>`):(rs.length?'':'<div class="empty"><strong>Nema rezultata</strong>Promeni pretragu ili filtere.</div>');
+ $('cnt').textContent=none?'':`Prikazano ${rs.length} od ${D[c].length}`;
+}
+$('tbl').tBodies[0].addEventListener('click',e=>{const tr=e.target.closest('tr');if(tr)openDlg(view,tr.dataset.id)});
+$('tbl').tBodies[0].addEventListener('keydown',e=>{const tr=e.target.closest('tr');if(tr&&e.key==='Enter')openDlg(view,tr.dataset.id)});
+
+/* ---- pregled ---- */
+function bars(el,items,fmt,cls){const mx=Math.max(1,...items.map(x=>x[1]));
+ $(el).innerHTML=items.length?items.map(([l,v])=>`<div class="bar"><span>${esc(l)}</span><span><i class="${cls}" style="width:${(v/mx*100).toFixed(1)}%"></i></span><span>${esc(fmt(v))}</span></div>`).join(''):'<p class="cnt">Nema podataka.</p>'}
+function drawDash(){
+ const akt=D.nekretnine.filter(n=>n.status==='aktivna');
+ $('k-akt').textContent=akt.length;
+ $('k-vr').textContent=eur(akt.filter(n=>n.transakcija==='prodaja').reduce((s,n)=>s+(Number(n.cena)||0),0));
+ $('k-kl').textContent=D.klijenti.length;
+ const d=new Date(),wd=(d.getDay()+6)%7,mon=new Date(d.getFullYear(),d.getMonth(),d.getDate()-wd),sun=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+7);
+ const ds=x=>x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate());
+ $('k-rz').textContent=D.razgledanja.filter(r=>r.status!=='otkazano'&&r.datumVreme>=ds(mon)&&r.datumVreme<ds(sun)).length;
+ $('k-up').textContent=D.ugovori.filter(u=>u.status==='u pripremi').length;
+ const y=String(d.getFullYear());
+ $('k-pr').textContent=eur(D.ugovori.filter(u=>(u.status==='potpisan'||u.status==='realizovan')&&String(u.datum||'').startsWith(y)).reduce((s,u)=>s+(Number(u.provizija)||0),0));
+ bars('g-ag',D.agenti.map(a=>[[a.ime,a.prezime].filter(Boolean).join(' '),earned(a.id)]).sort((a,b)=>b[1]-a[1]),eur,'r');
+ bars('g-st',['aktivna','rezervisana','prodata','izdata'].map(s=>[s,D.nekretnine.filter(n=>n.status===s).length]),String,'');
+ const now=nowDT(),nx=D.razgledanja.filter(r=>r.status==='zakazano'&&r.datumVreme>=now).sort((a,b)=>a.datumVreme.localeCompare(b.datumVreme)).slice(0,6);
+ $('g-nx').innerHTML=nx.length?nx.map(r=>`<li><time>${esc(dfmt(r.datumVreme))}</time><span>${esc(nm('nekretnine',r.nekretninaId))}<small>${esc(nm('klijenti',r.klijentId))} · ${esc(nm('agenti',r.agentId))}</small></span></li>`).join(''):'<li><span></span><span class="cnt">Nema zakazanih razgledanja.</span></li>';
+}
+
+/* ---- prikaz ---- */
+function render(){
+ document.querySelectorAll('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.hash==='#'+view));
+ $('v-pregled').hidden=view!=='pregled';$('v-tab').hidden=view==='pregled';
+ if(view==='pregled')drawDash();
+ else{if(!document.activeElement?.closest?.('#tools'))drawTools(view);drawHead(view);drawRows(view)}
+ if(dlg&&$('dlg').open)drawNote();
+}
+function route(){const h=location.hash.slice(1);view=(h==='pregled'||COLS.includes(h))?h:'pregled';if(view!=='pregled')drawTools(view);render()}
+addEventListener('hashchange',route);
+
+/* ---- dijalog ---- */
+function fieldHtml(f,v){
+ const id='x_'+f.k,w=f.w||f.t==='area'?' class="w"':'';
+ let inp;
+ if(f.t==='sel')inp=`<select id="${id}">${f.o.map(o=>`<option value="${esc(o)}"${o===(v??'')?' selected':''}>${esc(o||'—')}</option>`).join('')}</select>`;
+ else if(f.t==='ref'){const ops=D[f.r].map(r=>[r.id,nm(f.r,r.id)]).sort((a,b)=>a[1].localeCompare(b[1],'sr'));
+  inp=`<select id="${id}"><option value="">—</option>${ops.map(([i,n])=>`<option value="${esc(i)}"${i===v?' selected':''}>${esc(n)}</option>`).join('')}</select>`}
+ else if(f.t==='area')inp=`<textarea id="${id}">${esc(v)}</textarea>`;
+ else inp=`<input id="${id}" type="${f.t==='num'?'number':f.t==='date'?'date':f.t==='dt'?'datetime-local':'text'}"${f.t==='num'?` step="${f.step||'any'}" min="0" inputmode="decimal"`:''}${f.k==='email'?' inputmode="email"':''}${f.k==='telefon'?' inputmode="tel"':''} value="${esc(v)}"${f.req?' required':''}>`;
+ return `<label${w}>${esc(f.l)}${f.req?' *':''}${inp}</label>`}
+function readForm(c){const o={};for(const f of T[c].f){const el=$('x_'+f.k);if(!el)continue;let v=el.value;if(f.t==='num')v=v===''?null:Number(v);else v=v.trim?v.trim():v;o[f.k]=v===''?null:v}return o}
+function openDlg(c,id,vals){
+ const t=T[c],r=id?byId(c,id):null;
+ if(id&&!r&&!vals)return;
+ const base=vals||(r?{...r}:{status:t.f.find(f=>f.k==='status')?.o[0],datumUnosa:today(),datum:today(),datumVreme:today()+'T12:00',aktivan:'aktivan'});
+ dlg={c,id};
+ $('dt').textContent=r?(t.title(r)||'Izmena'):'Nov zapis: '+t.one;
+ $('dbx').innerHTML=t.f.map(f=>fieldHtml(f,base[f.k])).join('')+'<div class="note" id="dn" hidden></div>';
+ $('bdel').hidden=!r||ro||!db;$('bdel').textContent='Obriši';delArm=false;
+ $('bsv').disabled=ro||!db;
+ $('dbx').oninput=$('dbx').onchange=()=>{drawNote();snap()};
+ drawNote();
+ if(!$('dlg').open)$('dlg').showModal();
+ snap();
+}
+function drawNote(){
+ if(!dlg)return;const {c}=dlg,el=$('dn');if(!el)return;const v=readForm(c);
+ if(c==='ugovori'){const p=calcProv(v);el.hidden=false;el.innerHTML=`Provizija: <b>${esc(eur(p))}</b> — ${v.tip==='zakup'?'jedna mesečna kirija':esc(num(agentPct(v.agentId)))+' % od iznosa (procenat agenta)'}.${v.status==='realizovan'?' Po čuvanju nekretnina dobija status „'+(v.tip==='zakup'?'izdata':'prodata')+'“.':''}`}
+ else if(c==='klijenti'){const m=matches(v);if(!m){el.hidden=true;return}el.hidden=false;
+  el.innerHTML=m.length?`<b>Odgovarajuće nekretnine (${m.length})</b><ul>${m.slice(0,8).map(n=>`<li>${esc(n.naslov)} — ${esc(eur(n.cena))}, ${esc(n.grad||'')}</li>`).join('')}</ul>`:'Nijedna aktivna nekretnina ne odgovara ovim željama.'}
+ else el.hidden=true}
+function closeDlg(){if($('dlg').open)$('dlg').close();dlg=null;snap()}
+$('bx').onclick=closeDlg;
+$('dlg').addEventListener('close',()=>{dlg=null;snap()});
+$('frm').addEventListener('submit',async e=>{
+ e.preventDefault();if(!dlg||!db)return;const {c,id}=dlg,t=T[c];
+ const v=readForm(c);
+ const miss=t.f.find(f=>f.req&&!v[f.k]);if(miss){$('x_'+miss.k).focus();toast('Popuni polje „'+miss.l+'“.');return}
+ if(c==='ugovori')v.provizija=calcProv(v);
+ const old=id?byId(c,id):null;
+ if(old){const {id:_,...o}=old;if(JSON.stringify(Object.keys(v).map(k=>[k,o[k]??null]))===JSON.stringify(Object.entries(v))){closeDlg();return}}
+ $('bsv').disabled=true;
+ try{
+  const ref=id?db.collection(c).doc(id):db.collection(c).doc();
+  const {id:_x,...rest}=old||{};
+  await ref.set({...rest,...v});
+  if(c==='ugovori'&&v.status==='realizovan'&&v.nekretninaId){const n=byId('nekretnine',v.nekretninaId),ns=v.tip==='zakup'?'izdata':'prodata';if(n&&n.status!==ns)await db.collection('nekretnine').doc(n.id).update({status:ns})}
+  closeDlg();toast(id?'Izmene su sačuvane.':'Zapis je dodat.');
+ }catch(err){fail(err)}finally{$('bsv').disabled=false}
+});
+let delArm=false;
+$('bdel').onclick=async()=>{
+ if(!dlg?.id||!db)return;
+ if(!delArm){delArm=true;$('bdel').textContent='Potvrdi brisanje';return}
+ const {c,id}=dlg,old=byId(c,id);
+ try{await db.collection(c).doc(id).delete();closeDlg();
+  if(old){const {id:_,...body}=old;toast('Zapis je obrisan.',async()=>{try{await db.collection(c).doc(id).set(body);toast('Brisanje je poništeno.')}catch(e){fail(e)}})}
+ }catch(err){fail(err)}};
+
+/* ---- poruke ---- */
+let tt;
+function toast(m,undo){$('tm').textContent=m;$('tu').hidden=!undo;$('tu').onclick=()=>{$('toast').classList.remove('v');undo&&undo()};$('toast').classList.add('v');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('v'),undo?8000:3500)}
+function fail(err){
+ if(err?.code==='invalid_argument'){ro=true;toast('Nemaš pravo da menjaš ovu bazu. Možeš samo da čitaš.');render()}
+ else if(err?.code==='quota_exceeded')toast('Baza je puna. Obriši stare zapise pa pokušaj ponovo.');
+ else toast('Čuvanje nije uspelo. Pokušaj ponovo.');
+ console.error(err)}
+function status(m,bad){$('st').textContent=m;$('st').classList.toggle('err',!!bad)}
+
+/* ---- CSV ---- */
+async function csv(c){
+ if(!dl)return;const t=T[c],rs=rowsOf(c);
+ const q=s=>{s=String(s??'');return /[;"\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+ const lines=[t.c.map(col=>q(col.l)).join(';'),...rs.map(r=>t.c.map(col=>{const v=col.v(r);return q(col.n&&typeof v==='number'?v:(col.f?col.f(v,r):v))}).join(';'))];
+ try{await dl.save({filename:c+'-'+today()+'.csv',data:new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv'})})}catch(e){toast('Izvoz nije završen.')}}
+addEventListener('claude:export',e=>{if(view!=='pregled')e.detail.setRows('#tbl',D[view].map(r=>Object.fromEntries(T[view].c.map(col=>[col.l,String(col.f?col.f(col.v(r),r):(col.v(r)??''))]))))});
+
+/* ---- čuvanje stanja pri novoj verziji ---- */
+const hot=window.claude?.hot;
+function snap(){hot?.snapshot?.(()=>({q:S.q,fv:S.fv,sort:S.sort,dlg:dlg&&$('dlg').open?{c:dlg.c,id:dlg.id,vals:readForm(dlg.c)}:null}))}
+let pend=null;
+function start(d){
+ if(d?.q)Object.assign(S.q,d.q);if(d?.fv)Object.assign(S.fv,d.fv);if(d?.sort)Object.assign(S.sort,d.sort);
+ if(d?.dlg)pend=d.dlg;
+ route();connect();
+}
+addEventListener('input',e=>{if(e.target.closest('#tools'))snap()},true);
+
+/* ---- baza ---- */
+async function connect(){
+ const timer=setTimeout(()=>{if(loaded.size<COLS.length)status('Baza se još ne javlja. Proveri vezu.',true)},10000);
+ try{db=await window.claude?.use?.('db')}catch(e){db=null}
+ if(!db){clearTimeout(timer);status('Baza nije dostupna u ovom prikazu. Prijavi se i otvori stranicu ponovo.',true);COLS.forEach(c=>loaded.add(c));render();return}
+ window.claude.use('downloads').then(x=>{dl=x;if(view!=='pregled')drawTools(view)}).catch(()=>{});
+ COLS.forEach(c=>{
+  db.collection(c).onSnapshot(s=>{
+   D[c]=s.docs.map(d=>({id:d.id,...d.data()}));
+   if(!s.metadata.fromCache)loaded.add(c);
+   if(loaded.size===COLS.length){clearTimeout(timer);status(ro?'Samo čitanje':'Podaci se čuvaju u ovom pregledaču')}
+   $('smp').hidden=!D.nekretnine.some(n=>/^n\d+$/.test(n.id));
+   render();
+   if(pend&&loaded.size===COLS.length){const p=pend;pend=null;openDlg(p.c,p.id,p.vals)}
+  },err=>{clearTimeout(timer);status('Veza sa bazom je prekinuta. Podaci možda nisu ažurni.',true);console.error(err)});
+ });
+ if(view!=='pregled')drawTools(view);
+}
+$('brst').onclick=()=>window.agencijaReset?.();
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+</body>
+</html>
